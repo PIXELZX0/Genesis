@@ -8,7 +8,7 @@ import type { GenesisConfig } from "../config/types.genesis.js";
 import { normalizeEnv } from "../infra/env.js";
 import { formatUncaughtError } from "../infra/errors.js";
 import { isMainModule } from "../infra/is-main.js";
-import { ensureGlobalUndiciEnvProxyDispatcher } from "../infra/net/undici-global-dispatcher.js";
+import { hasEnvHttpProxyConfigured } from "../infra/net/proxy-env.js";
 import { ensureGenesisCliOnPath } from "../infra/path-env.js";
 import { assertSupportedRuntime } from "../infra/runtime-guard.js";
 import { enableConsoleCapture } from "../logging.js";
@@ -185,7 +185,12 @@ export async function runCli(argv: string[] = process.argv) {
   process.once("exit", () => {
     finalizeDebugProxyCapture();
   });
-  ensureGlobalUndiciEnvProxyDispatcher();
+  // Same guard the dispatcher applies first; checking here keeps undici off the no-proxy startup path.
+  if (hasEnvHttpProxyConfigured("https")) {
+    const { ensureGlobalUndiciEnvProxyDispatcher } =
+      await import("../infra/net/undici-global-dispatcher.runtime.js");
+    ensureGlobalUndiciEnvProxyDispatcher();
+  }
   maybeWarnAboutDebugProxyCoverage();
   if (shouldEnsureCliPath(normalizedArgv)) {
     ensureGenesisCliOnPath();
