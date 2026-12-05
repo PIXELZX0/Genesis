@@ -8,7 +8,7 @@ title: "Updating"
 
 Keep Genesis up to date.
 
-Current stable release: `2026.10.26`.
+Current stable release: `2026.12.5`.
 
 ## Recommended: `genesis update`
 

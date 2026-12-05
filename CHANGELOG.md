@@ -2,6 +2,13 @@
 
 Docs: https://genesis.pixelzx.com/docs
 
+## 2026.12.5
+
+### Changes
+
+- Agents: upgraded the embedded agent runtime (`@earendil-works/pi-*`) to 1.8.0. This brings the upstream provider and model catalog updates (refreshed default models for retired Mistral, Cloudflare Workers AI, and OpenCode models, and current Qwen Token Plan gateways), and the runtime no longer sends install telemetry.
+- Performance: the CLI starts faster. `genesis status` and other startup paths no longer load the embedded agent runtime or the HTTP client up front, plugin manifests are parsed with a fast path, and the gateway compiles its protocol validators on first use instead of at startup.
+
 ## 2026.10.26
 
 ### Changes
