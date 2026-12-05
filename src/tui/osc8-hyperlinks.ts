@@ -215,7 +215,7 @@ function applyOsc8Ranges(line: string, ranges: UrlRange[]): string {
  * against known URLs, and wraps each fragment with OSC 8 escape sequences.
  * Handles URLs broken across multiple lines by pi-tui's word wrapping.
  */
-export function addOsc8Hyperlinks(lines: string[], urls: string[]): string[] {
+export function addOsc8Hyperlinks(lines: readonly string[], urls: string[]): readonly string[] {
   if (urls.length === 0) {
     return lines;
   }

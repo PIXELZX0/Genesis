@@ -84,9 +84,10 @@ describe("google-shared convertTools", () => {
 
     expect(params.patternProperties).toEqual({ "^x-": { type: "string" } });
     expect(params.additionalProperties).toBe(false);
-    expect(mode.const).toBe("fast");
+    // pi-ai 1.8 rewrites `const` to a single-value `enum` for Gemini.
+    expect(mode.enum).toEqual(["fast"]);
     expect(options.anyOf).toEqual([{ type: "string" }, { type: "number" }]);
-    expect(items.const).toBe("item");
+    expect(items.enum).toEqual(["item"]);
     expect(params.required).toEqual(["mode"]);
   });
 

@@ -119,7 +119,7 @@ function loadBundleManifestFile(params: {
     });
   }
   try {
-    const raw = parseJsonWithJson5Fallback(fs.readFileSync(opened.fd, "utf-8")) as unknown;
+    const raw = parseJsonWithJson5Fallback(fs.readFileSync(opened.fd, "utf-8"));
     if (!isRecord(raw)) {
       return { ok: false, error: "plugin manifest must be an object", manifestPath };
     }

@@ -22,7 +22,7 @@ export class HyperlinkMarkdown implements Component {
     this.urls = extractUrls(text);
   }
 
-  render(width: number): string[] {
+  render(width: number): readonly string[] {
     return addOsc8Hyperlinks(this.inner.render(width), this.urls);
   }
 
