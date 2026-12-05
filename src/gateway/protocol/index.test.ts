@@ -497,3 +497,25 @@ describe("validateWakeParams", () => {
     ).toBe(true);
   });
 });
+
+describe("lazy protocol validators", () => {
+  it("compiles every exported validator schema", async () => {
+    const protocol: Record<string, unknown> = await import("./index.js");
+    const validators = Object.entries(protocol).filter(
+      ([name, value]) => /^validate[A-Z]/.test(name) && typeof value === "function",
+    );
+    expect(validators.length).toBeGreaterThan(100);
+    for (const [name, validate] of validators) {
+      // First call compiles the schema; a broken schema throws here instead of at import.
+      const result = (validate as (data: unknown) => unknown)(Symbol(name));
+      expect(typeof result, name).toBe("boolean");
+    }
+  });
+
+  it("mirrors ajv errors after each call", () => {
+    expect(validateWakeParams({})).toBe(false);
+    expect(validateWakeParams.errors?.length).toBeGreaterThan(0);
+    expect(validateWakeParams({ mode: "now", text: "hello" })).toBe(true);
+    expect(validateWakeParams.errors).toBeNull();
+  });
+});

@@ -1,4 +1,4 @@
-import AjvPkg, { type ErrorObject } from "ajv";
+import AjvPkg, { type AnySchema, type ErrorObject, type ValidateFunction } from "ajv";
 import type { SessionsPatchResult } from "../session-utils.types.js";
 import {
   type AgentEvent,
@@ -475,336 +475,353 @@ const ajv = new (AjvPkg as unknown as new (opts?: object) => import("ajv").defau
   removeAdditional: false,
 });
 
-export const validateCommandsListParams = ajv.compile<CommandsListParams>(CommandsListParamsSchema);
-export const validateConnectParams = ajv.compile<ConnectParams>(ConnectParamsSchema);
-export const validateRequestFrame = ajv.compile<RequestFrame>(RequestFrameSchema);
-export const validateResponseFrame = ajv.compile<ResponseFrame>(ResponseFrameSchema);
-export const validateEventFrame = ajv.compile<EventFrame>(EventFrameSchema);
+export type ProtocolValidator<T> = ((data: unknown) => data is T) & {
+  errors: ErrorObject[] | null | undefined;
+};
+
+// Compile on first call: eagerly compiling every protocol schema at import cost ~1s of CLI startup.
+function compileLazy<T>(schema: AnySchema): ProtocolValidator<T> {
+  let compiled: ValidateFunction<T> | undefined;
+  const validate = ((data: unknown): data is T => {
+    compiled ??= ajv.compile<T>(schema);
+    const ok = compiled(data);
+    validate.errors = compiled.errors;
+    return ok;
+  }) as ProtocolValidator<T>;
+  validate.errors = null;
+  return validate;
+}
+
+export const validateCommandsListParams = compileLazy<CommandsListParams>(CommandsListParamsSchema);
+export const validateConnectParams = compileLazy<ConnectParams>(ConnectParamsSchema);
+export const validateRequestFrame = compileLazy<RequestFrame>(RequestFrameSchema);
+export const validateResponseFrame = compileLazy<ResponseFrame>(ResponseFrameSchema);
+export const validateEventFrame = compileLazy<EventFrame>(EventFrameSchema);
 export const validateMessageActionParams =
-  ajv.compile<MessageActionParams>(MessageActionParamsSchema);
-export const validateSendParams = ajv.compile(SendParamsSchema);
-export const validatePollParams = ajv.compile<PollParams>(PollParamsSchema);
-export const validateAgentParams = ajv.compile(AgentParamsSchema);
+  compileLazy<MessageActionParams>(MessageActionParamsSchema);
+export const validateSendParams = compileLazy(SendParamsSchema);
+export const validatePollParams = compileLazy<PollParams>(PollParamsSchema);
+export const validateAgentParams = compileLazy(AgentParamsSchema);
 export const validateAgentIdentityParams =
-  ajv.compile<AgentIdentityParams>(AgentIdentityParamsSchema);
-export const validateAgentWaitParams = ajv.compile<AgentWaitParams>(AgentWaitParamsSchema);
-export const validateWakeParams = ajv.compile<WakeParams>(WakeParamsSchema);
-export const validateAgentsListParams = ajv.compile<AgentsListParams>(AgentsListParamsSchema);
-export const validateAgentsCreateParams = ajv.compile<AgentsCreateParams>(AgentsCreateParamsSchema);
-export const validateAgentsUpdateParams = ajv.compile<AgentsUpdateParams>(AgentsUpdateParamsSchema);
-export const validateAgentsDeleteParams = ajv.compile<AgentsDeleteParams>(AgentsDeleteParamsSchema);
-export const validateAgentsFilesListParams = ajv.compile<AgentsFilesListParams>(
+  compileLazy<AgentIdentityParams>(AgentIdentityParamsSchema);
+export const validateAgentWaitParams = compileLazy<AgentWaitParams>(AgentWaitParamsSchema);
+export const validateWakeParams = compileLazy<WakeParams>(WakeParamsSchema);
+export const validateAgentsListParams = compileLazy<AgentsListParams>(AgentsListParamsSchema);
+export const validateAgentsCreateParams = compileLazy<AgentsCreateParams>(AgentsCreateParamsSchema);
+export const validateAgentsUpdateParams = compileLazy<AgentsUpdateParams>(AgentsUpdateParamsSchema);
+export const validateAgentsDeleteParams = compileLazy<AgentsDeleteParams>(AgentsDeleteParamsSchema);
+export const validateAgentsFilesListParams = compileLazy<AgentsFilesListParams>(
   AgentsFilesListParamsSchema,
 );
-export const validateAgentsFilesGetParams = ajv.compile<AgentsFilesGetParams>(
+export const validateAgentsFilesGetParams = compileLazy<AgentsFilesGetParams>(
   AgentsFilesGetParamsSchema,
 );
-export const validateAgentsFilesSetParams = ajv.compile<AgentsFilesSetParams>(
+export const validateAgentsFilesSetParams = compileLazy<AgentsFilesSetParams>(
   AgentsFilesSetParamsSchema,
 );
-export const validateFilesListParams = ajv.compile<FilesListParams>(FilesListParamsSchema);
-export const validateFilesReadParams = ajv.compile<FilesReadParams>(FilesReadParamsSchema);
-export const validateFilesWriteParams = ajv.compile<FilesWriteParams>(FilesWriteParamsSchema);
-export const validateFilesDeleteParams = ajv.compile<FilesDeleteParams>(FilesDeleteParamsSchema);
-export const validateFilesRenameParams = ajv.compile<FilesRenameParams>(FilesRenameParamsSchema);
-export const validateFilesMkdirParams = ajv.compile<FilesMkdirParams>(FilesMkdirParamsSchema);
-export const validateAgentsMemoryGraphParams = ajv.compile<AgentsMemoryGraphParams>(
+export const validateFilesListParams = compileLazy<FilesListParams>(FilesListParamsSchema);
+export const validateFilesReadParams = compileLazy<FilesReadParams>(FilesReadParamsSchema);
+export const validateFilesWriteParams = compileLazy<FilesWriteParams>(FilesWriteParamsSchema);
+export const validateFilesDeleteParams = compileLazy<FilesDeleteParams>(FilesDeleteParamsSchema);
+export const validateFilesRenameParams = compileLazy<FilesRenameParams>(FilesRenameParamsSchema);
+export const validateFilesMkdirParams = compileLazy<FilesMkdirParams>(FilesMkdirParamsSchema);
+export const validateAgentsMemoryGraphParams = compileLazy<AgentsMemoryGraphParams>(
   AgentsMemoryGraphParamsSchema,
 );
-export const validateContactsListParams = ajv.compile<ContactsListParams>(ContactsListParamsSchema);
-export const validateContactsSaveParams = ajv.compile<ContactsSaveParams>(ContactsSaveParamsSchema);
-export const validateContactsDeleteParams = ajv.compile<ContactsDeleteParams>(
+export const validateContactsListParams = compileLazy<ContactsListParams>(ContactsListParamsSchema);
+export const validateContactsSaveParams = compileLazy<ContactsSaveParams>(ContactsSaveParamsSchema);
+export const validateContactsDeleteParams = compileLazy<ContactsDeleteParams>(
   ContactsDeleteParamsSchema,
 );
-export const validateNodePairRequestParams = ajv.compile<NodePairRequestParams>(
+export const validateNodePairRequestParams = compileLazy<NodePairRequestParams>(
   NodePairRequestParamsSchema,
 );
-export const validateNodePairListParams = ajv.compile<NodePairListParams>(NodePairListParamsSchema);
-export const validateNodePairApproveParams = ajv.compile<NodePairApproveParams>(
+export const validateNodePairListParams = compileLazy<NodePairListParams>(NodePairListParamsSchema);
+export const validateNodePairApproveParams = compileLazy<NodePairApproveParams>(
   NodePairApproveParamsSchema,
 );
-export const validateNodePairRejectParams = ajv.compile<NodePairRejectParams>(
+export const validateNodePairRejectParams = compileLazy<NodePairRejectParams>(
   NodePairRejectParamsSchema,
 );
-export const validateNodePairVerifyParams = ajv.compile<NodePairVerifyParams>(
+export const validateNodePairVerifyParams = compileLazy<NodePairVerifyParams>(
   NodePairVerifyParamsSchema,
 );
-export const validateNodeRenameParams = ajv.compile<NodeRenameParams>(NodeRenameParamsSchema);
-export const validateNodeListParams = ajv.compile<NodeListParams>(NodeListParamsSchema);
-export const validateNodePendingAckParams = ajv.compile<NodePendingAckParams>(
+export const validateNodeRenameParams = compileLazy<NodeRenameParams>(NodeRenameParamsSchema);
+export const validateNodeListParams = compileLazy<NodeListParams>(NodeListParamsSchema);
+export const validateNodePendingAckParams = compileLazy<NodePendingAckParams>(
   NodePendingAckParamsSchema,
 );
-export const validateNodeDescribeParams = ajv.compile<NodeDescribeParams>(NodeDescribeParamsSchema);
-export const validateNodeInvokeParams = ajv.compile<NodeInvokeParams>(NodeInvokeParamsSchema);
-export const validateNodeInvokeResultParams = ajv.compile<NodeInvokeResultParams>(
+export const validateNodeDescribeParams = compileLazy<NodeDescribeParams>(NodeDescribeParamsSchema);
+export const validateNodeInvokeParams = compileLazy<NodeInvokeParams>(NodeInvokeParamsSchema);
+export const validateNodeInvokeResultParams = compileLazy<NodeInvokeResultParams>(
   NodeInvokeResultParamsSchema,
 );
-export const validateNodeEventParams = ajv.compile<NodeEventParams>(NodeEventParamsSchema);
-export const validateNodePendingDrainParams = ajv.compile<NodePendingDrainParams>(
+export const validateNodeEventParams = compileLazy<NodeEventParams>(NodeEventParamsSchema);
+export const validateNodePendingDrainParams = compileLazy<NodePendingDrainParams>(
   NodePendingDrainParamsSchema,
 );
-export const validateNodePendingEnqueueParams = ajv.compile<NodePendingEnqueueParams>(
+export const validateNodePendingEnqueueParams = compileLazy<NodePendingEnqueueParams>(
   NodePendingEnqueueParamsSchema,
 );
-export const validateCanvasDocumentCreateParams = ajv.compile<CanvasDocumentCreateParams>(
+export const validateCanvasDocumentCreateParams = compileLazy<CanvasDocumentCreateParams>(
   CanvasDocumentCreateParamsSchema,
 );
-export const validateCanvasDocumentUpdateParams = ajv.compile<CanvasDocumentUpdateParams>(
+export const validateCanvasDocumentUpdateParams = compileLazy<CanvasDocumentUpdateParams>(
   CanvasDocumentUpdateParamsSchema,
 );
-export const validateCanvasDocumentCreateResult = ajv.compile<CanvasDocumentCreateResult>(
+export const validateCanvasDocumentCreateResult = compileLazy<CanvasDocumentCreateResult>(
   CanvasDocumentCreateResultSchema,
 );
-export const validateCanvasDocumentListParams = ajv.compile<CanvasDocumentListParams>(
+export const validateCanvasDocumentListParams = compileLazy<CanvasDocumentListParams>(
   CanvasDocumentListParamsSchema,
 );
-export const validateCanvasDocumentListResult = ajv.compile<CanvasDocumentListResult>(
+export const validateCanvasDocumentListResult = compileLazy<CanvasDocumentListResult>(
   CanvasDocumentListResultSchema,
 );
-export const validatePushTestParams = ajv.compile<PushTestParams>(PushTestParamsSchema);
-export const validateSecretsResolveParams = ajv.compile<SecretsResolveParams>(
+export const validatePushTestParams = compileLazy<PushTestParams>(PushTestParamsSchema);
+export const validateSecretsResolveParams = compileLazy<SecretsResolveParams>(
   SecretsResolveParamsSchema,
 );
-export const validateSecretsResolveResult = ajv.compile<SecretsResolveResult>(
+export const validateSecretsResolveResult = compileLazy<SecretsResolveResult>(
   SecretsResolveResultSchema,
 );
-export const validateSessionsListParams = ajv.compile<SessionsListParams>(SessionsListParamsSchema);
-export const validateSessionsPreviewParams = ajv.compile<SessionsPreviewParams>(
+export const validateSessionsListParams = compileLazy<SessionsListParams>(SessionsListParamsSchema);
+export const validateSessionsPreviewParams = compileLazy<SessionsPreviewParams>(
   SessionsPreviewParamsSchema,
 );
-export const validateSessionsResolveParams = ajv.compile<SessionsResolveParams>(
+export const validateSessionsResolveParams = compileLazy<SessionsResolveParams>(
   SessionsResolveParamsSchema,
 );
-export const validateSessionsCreateParams = ajv.compile<SessionsCreateParams>(
+export const validateSessionsCreateParams = compileLazy<SessionsCreateParams>(
   SessionsCreateParamsSchema,
 );
-export const validateSessionsSendParams = ajv.compile<SessionsSendParams>(SessionsSendParamsSchema);
-export const validateSessionsMessagesSubscribeParams = ajv.compile<SessionsMessagesSubscribeParams>(
+export const validateSessionsSendParams = compileLazy<SessionsSendParams>(SessionsSendParamsSchema);
+export const validateSessionsMessagesSubscribeParams = compileLazy<SessionsMessagesSubscribeParams>(
   SessionsMessagesSubscribeParamsSchema,
 );
 export const validateSessionsMessagesUnsubscribeParams =
-  ajv.compile<SessionsMessagesUnsubscribeParams>(SessionsMessagesUnsubscribeParamsSchema);
+  compileLazy<SessionsMessagesUnsubscribeParams>(SessionsMessagesUnsubscribeParamsSchema);
 export const validateSessionsAbortParams =
-  ajv.compile<SessionsAbortParams>(SessionsAbortParamsSchema);
+  compileLazy<SessionsAbortParams>(SessionsAbortParamsSchema);
 export const validateSessionsPatchParams =
-  ajv.compile<SessionsPatchParams>(SessionsPatchParamsSchema);
+  compileLazy<SessionsPatchParams>(SessionsPatchParamsSchema);
 export const validateSessionsResetParams =
-  ajv.compile<SessionsResetParams>(SessionsResetParamsSchema);
-export const validateSessionsDeleteParams = ajv.compile<SessionsDeleteParams>(
+  compileLazy<SessionsResetParams>(SessionsResetParamsSchema);
+export const validateSessionsDeleteParams = compileLazy<SessionsDeleteParams>(
   SessionsDeleteParamsSchema,
 );
-export const validateSessionsCompactParams = ajv.compile<SessionsCompactParams>(
+export const validateSessionsCompactParams = compileLazy<SessionsCompactParams>(
   SessionsCompactParamsSchema,
 );
-export const validateSessionsCompactionListParams = ajv.compile<SessionsCompactionListParams>(
+export const validateSessionsCompactionListParams = compileLazy<SessionsCompactionListParams>(
   SessionsCompactionListParamsSchema,
 );
-export const validateSessionsCompactionGetParams = ajv.compile<SessionsCompactionGetParams>(
+export const validateSessionsCompactionGetParams = compileLazy<SessionsCompactionGetParams>(
   SessionsCompactionGetParamsSchema,
 );
-export const validateSessionsCompactionBranchParams = ajv.compile<SessionsCompactionBranchParams>(
+export const validateSessionsCompactionBranchParams = compileLazy<SessionsCompactionBranchParams>(
   SessionsCompactionBranchParamsSchema,
 );
-export const validateSessionsCompactionRestoreParams = ajv.compile<SessionsCompactionRestoreParams>(
+export const validateSessionsCompactionRestoreParams = compileLazy<SessionsCompactionRestoreParams>(
   SessionsCompactionRestoreParamsSchema,
 );
 export const validateSessionsUsageParams =
-  ajv.compile<SessionsUsageParams>(SessionsUsageParamsSchema);
-export const validateConfigGetParams = ajv.compile<ConfigGetParams>(ConfigGetParamsSchema);
-export const validateConfigSetParams = ajv.compile<ConfigSetParams>(ConfigSetParamsSchema);
-export const validateConfigApplyParams = ajv.compile<ConfigApplyParams>(ConfigApplyParamsSchema);
-export const validateConfigPatchParams = ajv.compile<ConfigPatchParams>(ConfigPatchParamsSchema);
-export const validateConfigSchemaParams = ajv.compile<ConfigSchemaParams>(ConfigSchemaParamsSchema);
+  compileLazy<SessionsUsageParams>(SessionsUsageParamsSchema);
+export const validateConfigGetParams = compileLazy<ConfigGetParams>(ConfigGetParamsSchema);
+export const validateConfigSetParams = compileLazy<ConfigSetParams>(ConfigSetParamsSchema);
+export const validateConfigApplyParams = compileLazy<ConfigApplyParams>(ConfigApplyParamsSchema);
+export const validateConfigPatchParams = compileLazy<ConfigPatchParams>(ConfigPatchParamsSchema);
+export const validateConfigSchemaParams = compileLazy<ConfigSchemaParams>(ConfigSchemaParamsSchema);
 export const validateConfigBackupsParams =
-  ajv.compile<ConfigBackupsParams>(ConfigBackupsParamsSchema);
-export const validateConfigBackupRestoreParams = ajv.compile<ConfigBackupRestoreParams>(
+  compileLazy<ConfigBackupsParams>(ConfigBackupsParamsSchema);
+export const validateConfigBackupRestoreParams = compileLazy<ConfigBackupRestoreParams>(
   ConfigBackupRestoreParamsSchema,
 );
-export const validateConfigSchemaLookupParams = ajv.compile<ConfigSchemaLookupParams>(
+export const validateConfigSchemaLookupParams = compileLazy<ConfigSchemaLookupParams>(
   ConfigSchemaLookupParamsSchema,
 );
-export const validateConfigSchemaLookupResult = ajv.compile<ConfigSchemaLookupResult>(
+export const validateConfigSchemaLookupResult = compileLazy<ConfigSchemaLookupResult>(
   ConfigSchemaLookupResultSchema,
 );
-export const validateWizardStartParams = ajv.compile<WizardStartParams>(WizardStartParamsSchema);
-export const validateWizardNextParams = ajv.compile<WizardNextParams>(WizardNextParamsSchema);
-export const validateWizardCancelParams = ajv.compile<WizardCancelParams>(WizardCancelParamsSchema);
-export const validateWizardStatusParams = ajv.compile<WizardStatusParams>(WizardStatusParamsSchema);
-export const validateTalkModeParams = ajv.compile<TalkModeParams>(TalkModeParamsSchema);
-export const validateTalkConfigParams = ajv.compile<TalkConfigParams>(TalkConfigParamsSchema);
-export const validateTalkConfigResult = ajv.compile<TalkConfigResult>(TalkConfigResultSchema);
-export const validateTalkRealtimeSessionParams = ajv.compile<TalkRealtimeSessionParams>(
+export const validateWizardStartParams = compileLazy<WizardStartParams>(WizardStartParamsSchema);
+export const validateWizardNextParams = compileLazy<WizardNextParams>(WizardNextParamsSchema);
+export const validateWizardCancelParams = compileLazy<WizardCancelParams>(WizardCancelParamsSchema);
+export const validateWizardStatusParams = compileLazy<WizardStatusParams>(WizardStatusParamsSchema);
+export const validateTalkModeParams = compileLazy<TalkModeParams>(TalkModeParamsSchema);
+export const validateTalkConfigParams = compileLazy<TalkConfigParams>(TalkConfigParamsSchema);
+export const validateTalkConfigResult = compileLazy<TalkConfigResult>(TalkConfigResultSchema);
+export const validateTalkRealtimeSessionParams = compileLazy<TalkRealtimeSessionParams>(
   TalkRealtimeSessionParamsSchema,
 );
-export const validateTalkRealtimeSessionResult = ajv.compile<TalkRealtimeSessionResult>(
+export const validateTalkRealtimeSessionResult = compileLazy<TalkRealtimeSessionResult>(
   TalkRealtimeSessionResultSchema,
 );
-export const validateTalkSpeakParams = ajv.compile<TalkSpeakParams>(TalkSpeakParamsSchema);
-export const validateTalkSpeakResult = ajv.compile<TalkSpeakResult>(TalkSpeakResultSchema);
-export const validateChannelsStatusParams = ajv.compile<ChannelsStatusParams>(
+export const validateTalkSpeakParams = compileLazy<TalkSpeakParams>(TalkSpeakParamsSchema);
+export const validateTalkSpeakResult = compileLazy<TalkSpeakResult>(TalkSpeakResultSchema);
+export const validateChannelsStatusParams = compileLazy<ChannelsStatusParams>(
   ChannelsStatusParamsSchema,
 );
 export const validateChannelsStartParams =
-  ajv.compile<ChannelsStartParams>(ChannelsStartParamsSchema);
-export const validateChannelsRestartParams = ajv.compile<ChannelsRestartParams>(
+  compileLazy<ChannelsStartParams>(ChannelsStartParamsSchema);
+export const validateChannelsRestartParams = compileLazy<ChannelsRestartParams>(
   ChannelsRestartParamsSchema,
 );
-export const validateChannelsLogoutParams = ajv.compile<ChannelsLogoutParams>(
+export const validateChannelsLogoutParams = compileLazy<ChannelsLogoutParams>(
   ChannelsLogoutParamsSchema,
 );
-export const validateChannelsDeleteParams = ajv.compile<ChannelsDeleteParams>(
+export const validateChannelsDeleteParams = compileLazy<ChannelsDeleteParams>(
   ChannelsDeleteParamsSchema,
 );
-export const validateModelsListParams = ajv.compile<ModelsListParams>(ModelsListParamsSchema);
-export const validateSkillsStatusParams = ajv.compile<SkillsStatusParams>(SkillsStatusParamsSchema);
-export const validateToolsCatalogParams = ajv.compile<ToolsCatalogParams>(ToolsCatalogParamsSchema);
-export const validateMcpServersListParams = ajv.compile<McpServersListParams>(
+export const validateModelsListParams = compileLazy<ModelsListParams>(ModelsListParamsSchema);
+export const validateSkillsStatusParams = compileLazy<SkillsStatusParams>(SkillsStatusParamsSchema);
+export const validateToolsCatalogParams = compileLazy<ToolsCatalogParams>(ToolsCatalogParamsSchema);
+export const validateMcpServersListParams = compileLazy<McpServersListParams>(
   McpServersListParamsSchema,
 );
-export const validateMcpServerSetParams = ajv.compile<McpServerSetParams>(McpServerSetParamsSchema);
-export const validateMcpServerUnsetParams = ajv.compile<McpServerUnsetParams>(
+export const validateMcpServerSetParams = compileLazy<McpServerSetParams>(McpServerSetParamsSchema);
+export const validateMcpServerUnsetParams = compileLazy<McpServerUnsetParams>(
   McpServerUnsetParamsSchema,
 );
-export const validateMcpServerMetadataParams = ajv.compile<McpServerMetadataParams>(
+export const validateMcpServerMetadataParams = compileLazy<McpServerMetadataParams>(
   McpServerMetadataParamsSchema,
 );
 export const validateMcpServerTestParams =
-  ajv.compile<McpServerTestParams>(McpServerTestParamsSchema);
+  compileLazy<McpServerTestParams>(McpServerTestParamsSchema);
 export const validateMcpOAuthStartParams =
-  ajv.compile<McpOAuthStartParams>(McpOAuthStartParamsSchema);
-export const validateMcpOAuthCallbackParams = ajv.compile<McpOAuthCallbackParams>(
+  compileLazy<McpOAuthStartParams>(McpOAuthStartParamsSchema);
+export const validateMcpOAuthCallbackParams = compileLazy<McpOAuthCallbackParams>(
   McpOAuthCallbackParamsSchema,
 );
-export const validateMcpOAuthStatusParams = ajv.compile<McpOAuthStatusParams>(
+export const validateMcpOAuthStatusParams = compileLazy<McpOAuthStatusParams>(
   McpOAuthStatusParamsSchema,
 );
-export const validateMcpOAuthDisconnectParams = ajv.compile<McpOAuthDisconnectParams>(
+export const validateMcpOAuthDisconnectParams = compileLazy<McpOAuthDisconnectParams>(
   McpOAuthDisconnectParamsSchema,
 );
-export const validateMcpOAuthRefreshParams = ajv.compile<McpOAuthRefreshParams>(
+export const validateMcpOAuthRefreshParams = compileLazy<McpOAuthRefreshParams>(
   McpOAuthRefreshParamsSchema,
 );
-export const validateMcpOAuthEmbeddedStartParams = ajv.compile<McpOAuthEmbeddedStartParams>(
+export const validateMcpOAuthEmbeddedStartParams = compileLazy<McpOAuthEmbeddedStartParams>(
   McpOAuthEmbeddedStartParamsSchema,
 );
-export const validateMcpOAuthEmbeddedPollParams = ajv.compile<McpOAuthEmbeddedPollParams>(
+export const validateMcpOAuthEmbeddedPollParams = compileLazy<McpOAuthEmbeddedPollParams>(
   McpOAuthEmbeddedPollParamsSchema,
 );
-export const validateMcpOAuthEmbeddedInputParams = ajv.compile<McpOAuthEmbeddedInputParams>(
+export const validateMcpOAuthEmbeddedInputParams = compileLazy<McpOAuthEmbeddedInputParams>(
   McpOAuthEmbeddedInputParamsSchema,
 );
-export const validateMcpOAuthEmbeddedCancelParams = ajv.compile<McpOAuthEmbeddedCancelParams>(
+export const validateMcpOAuthEmbeddedCancelParams = compileLazy<McpOAuthEmbeddedCancelParams>(
   McpOAuthEmbeddedCancelParamsSchema,
 );
-export const validateToolsEffectiveParams = ajv.compile<ToolsEffectiveParams>(
+export const validateToolsEffectiveParams = compileLazy<ToolsEffectiveParams>(
   ToolsEffectiveParamsSchema,
 );
-export const validateSkillsBinsParams = ajv.compile<SkillsBinsParams>(SkillsBinsParamsSchema);
+export const validateSkillsBinsParams = compileLazy<SkillsBinsParams>(SkillsBinsParamsSchema);
 export const validateSkillsInstallParams =
-  ajv.compile<SkillsInstallParams>(SkillsInstallParamsSchema);
-export const validateSkillsUpdateParams = ajv.compile<SkillsUpdateParams>(SkillsUpdateParamsSchema);
-export const validateSkillsSearchParams = ajv.compile<SkillsSearchParams>(SkillsSearchParamsSchema);
-export const validateSkillsDetailParams = ajv.compile<SkillsDetailParams>(SkillsDetailParamsSchema);
-export const validateCronListParams = ajv.compile<CronListParams>(CronListParamsSchema);
-export const validateCronStatusParams = ajv.compile<CronStatusParams>(CronStatusParamsSchema);
-export const validateCronAddParams = ajv.compile<CronAddParams>(CronAddParamsSchema);
-export const validateCronUpdateParams = ajv.compile<CronUpdateParams>(CronUpdateParamsSchema);
-export const validateCronRemoveParams = ajv.compile<CronRemoveParams>(CronRemoveParamsSchema);
-export const validateCronRunParams = ajv.compile<CronRunParams>(CronRunParamsSchema);
-export const validateCronRunsParams = ajv.compile<CronRunsParams>(CronRunsParamsSchema);
-export const validateDevicePairListParams = ajv.compile<DevicePairListParams>(
+  compileLazy<SkillsInstallParams>(SkillsInstallParamsSchema);
+export const validateSkillsUpdateParams = compileLazy<SkillsUpdateParams>(SkillsUpdateParamsSchema);
+export const validateSkillsSearchParams = compileLazy<SkillsSearchParams>(SkillsSearchParamsSchema);
+export const validateSkillsDetailParams = compileLazy<SkillsDetailParams>(SkillsDetailParamsSchema);
+export const validateCronListParams = compileLazy<CronListParams>(CronListParamsSchema);
+export const validateCronStatusParams = compileLazy<CronStatusParams>(CronStatusParamsSchema);
+export const validateCronAddParams = compileLazy<CronAddParams>(CronAddParamsSchema);
+export const validateCronUpdateParams = compileLazy<CronUpdateParams>(CronUpdateParamsSchema);
+export const validateCronRemoveParams = compileLazy<CronRemoveParams>(CronRemoveParamsSchema);
+export const validateCronRunParams = compileLazy<CronRunParams>(CronRunParamsSchema);
+export const validateCronRunsParams = compileLazy<CronRunsParams>(CronRunsParamsSchema);
+export const validateDevicePairListParams = compileLazy<DevicePairListParams>(
   DevicePairListParamsSchema,
 );
-export const validateDevicePairApproveParams = ajv.compile<DevicePairApproveParams>(
+export const validateDevicePairApproveParams = compileLazy<DevicePairApproveParams>(
   DevicePairApproveParamsSchema,
 );
-export const validateDevicePairRejectParams = ajv.compile<DevicePairRejectParams>(
+export const validateDevicePairRejectParams = compileLazy<DevicePairRejectParams>(
   DevicePairRejectParamsSchema,
 );
-export const validateDevicePairRemoveParams = ajv.compile<DevicePairRemoveParams>(
+export const validateDevicePairRemoveParams = compileLazy<DevicePairRemoveParams>(
   DevicePairRemoveParamsSchema,
 );
-export const validateDeviceTokenRotateParams = ajv.compile<DeviceTokenRotateParams>(
+export const validateDeviceTokenRotateParams = compileLazy<DeviceTokenRotateParams>(
   DeviceTokenRotateParamsSchema,
 );
-export const validateDeviceTokenRevokeParams = ajv.compile<DeviceTokenRevokeParams>(
+export const validateDeviceTokenRevokeParams = compileLazy<DeviceTokenRevokeParams>(
   DeviceTokenRevokeParamsSchema,
 );
-export const validateExecApprovalsGetParams = ajv.compile<ExecApprovalsGetParams>(
+export const validateExecApprovalsGetParams = compileLazy<ExecApprovalsGetParams>(
   ExecApprovalsGetParamsSchema,
 );
-export const validateExecApprovalsSetParams = ajv.compile<ExecApprovalsSetParams>(
+export const validateExecApprovalsSetParams = compileLazy<ExecApprovalsSetParams>(
   ExecApprovalsSetParamsSchema,
 );
-export const validateExecApprovalGetParams = ajv.compile<ExecApprovalGetParams>(
+export const validateExecApprovalGetParams = compileLazy<ExecApprovalGetParams>(
   ExecApprovalGetParamsSchema,
 );
-export const validateExecApprovalRequestParams = ajv.compile<ExecApprovalRequestParams>(
+export const validateExecApprovalRequestParams = compileLazy<ExecApprovalRequestParams>(
   ExecApprovalRequestParamsSchema,
 );
-export const validateExecApprovalResolveParams = ajv.compile<ExecApprovalResolveParams>(
+export const validateExecApprovalResolveParams = compileLazy<ExecApprovalResolveParams>(
   ExecApprovalResolveParamsSchema,
 );
-export const validatePluginApprovalRequestParams = ajv.compile<PluginApprovalRequestParams>(
+export const validatePluginApprovalRequestParams = compileLazy<PluginApprovalRequestParams>(
   PluginApprovalRequestParamsSchema,
 );
-export const validatePluginApprovalResolveParams = ajv.compile<PluginApprovalResolveParams>(
+export const validatePluginApprovalResolveParams = compileLazy<PluginApprovalResolveParams>(
   PluginApprovalResolveParamsSchema,
 );
 export const validateSecretRequestParams =
-  ajv.compile<SecretRequestParams>(SecretRequestParamsSchema);
-export const validateSecretWaitRequestParams = ajv.compile<SecretWaitRequestParams>(
+  compileLazy<SecretRequestParams>(SecretRequestParamsSchema);
+export const validateSecretWaitRequestParams = compileLazy<SecretWaitRequestParams>(
   SecretWaitRequestParamsSchema,
 );
 export const validateSecretResolveParams =
-  ajv.compile<SecretResolveParams>(SecretResolveParamsSchema);
+  compileLazy<SecretResolveParams>(SecretResolveParamsSchema);
 
 export const validatePluginsStatusParams =
-  ajv.compile<PluginsStatusParams>(PluginsStatusParamsSchema);
+  compileLazy<PluginsStatusParams>(PluginsStatusParamsSchema);
 export const validatePluginsSearchParams =
-  ajv.compile<PluginsSearchParams>(PluginsSearchParamsSchema);
+  compileLazy<PluginsSearchParams>(PluginsSearchParamsSchema);
 export const validatePluginsDetailParams =
-  ajv.compile<PluginsDetailParams>(PluginsDetailParamsSchema);
-export const validatePluginsInstallParams = ajv.compile<PluginsInstallParams>(
+  compileLazy<PluginsDetailParams>(PluginsDetailParamsSchema);
+export const validatePluginsInstallParams = compileLazy<PluginsInstallParams>(
   PluginsInstallParamsSchema,
 );
 export const validatePluginsUpdateParams =
-  ajv.compile<PluginsUpdateParams>(PluginsUpdateParamsSchema);
-export const validatePluginsUninstallParams = ajv.compile<PluginsUninstallParams>(
+  compileLazy<PluginsUpdateParams>(PluginsUpdateParamsSchema);
+export const validatePluginsUninstallParams = compileLazy<PluginsUninstallParams>(
   PluginsUninstallParamsSchema,
 );
-export const validateExecApprovalsNodeGetParams = ajv.compile<ExecApprovalsNodeGetParams>(
+export const validateExecApprovalsNodeGetParams = compileLazy<ExecApprovalsNodeGetParams>(
   ExecApprovalsNodeGetParamsSchema,
 );
-export const validateExecApprovalsNodeSetParams = ajv.compile<ExecApprovalsNodeSetParams>(
+export const validateExecApprovalsNodeSetParams = compileLazy<ExecApprovalsNodeSetParams>(
   ExecApprovalsNodeSetParamsSchema,
 );
-export const validateLogsTailParams = ajv.compile<LogsTailParams>(LogsTailParamsSchema);
-export const validateChatHistoryParams = ajv.compile(ChatHistoryParamsSchema);
-export const validateChatSendParams = ajv.compile(ChatSendParamsSchema);
-export const validateChatAbortParams = ajv.compile<ChatAbortParams>(ChatAbortParamsSchema);
-export const validateChatInjectParams = ajv.compile<ChatInjectParams>(ChatInjectParamsSchema);
-export const validateChatEvent = ajv.compile(ChatEventSchema);
-export const validateUpdateRunParams = ajv.compile<UpdateRunParams>(UpdateRunParamsSchema);
+export const validateLogsTailParams = compileLazy<LogsTailParams>(LogsTailParamsSchema);
+export const validateChatHistoryParams = compileLazy(ChatHistoryParamsSchema);
+export const validateChatSendParams = compileLazy(ChatSendParamsSchema);
+export const validateChatAbortParams = compileLazy<ChatAbortParams>(ChatAbortParamsSchema);
+export const validateChatInjectParams = compileLazy<ChatInjectParams>(ChatInjectParamsSchema);
+export const validateChatEvent = compileLazy(ChatEventSchema);
+export const validateUpdateRunParams = compileLazy<UpdateRunParams>(UpdateRunParamsSchema);
 export const validateWebLoginStartParams =
-  ajv.compile<WebLoginStartParams>(WebLoginStartParamsSchema);
-export const validateWebLoginWaitParams = ajv.compile<WebLoginWaitParams>(WebLoginWaitParamsSchema);
+  compileLazy<WebLoginStartParams>(WebLoginStartParamsSchema);
+export const validateWebLoginWaitParams = compileLazy<WebLoginWaitParams>(WebLoginWaitParamsSchema);
 export const validateWalletSummaryParams =
-  ajv.compile<WalletSummaryParams>(WalletSummaryParamsSchema);
+  compileLazy<WalletSummaryParams>(WalletSummaryParamsSchema);
 export const validateWalletSummaryResult =
-  ajv.compile<WalletSummaryResult>(WalletSummaryResultSchema);
-export const validateWalletRecoveryPhraseSetParams = ajv.compile<WalletRecoveryPhraseSetParams>(
+  compileLazy<WalletSummaryResult>(WalletSummaryResultSchema);
+export const validateWalletRecoveryPhraseSetParams = compileLazy<WalletRecoveryPhraseSetParams>(
   WalletRecoveryPhraseSetParamsSchema,
 );
-export const validateWalletRecoveryPhraseSetResult = ajv.compile<WalletRecoveryPhraseSetResult>(
+export const validateWalletRecoveryPhraseSetResult = compileLazy<WalletRecoveryPhraseSetResult>(
   WalletRecoveryPhraseSetResultSchema,
 );
-export const validateWalletUnlockParams = ajv.compile<WalletUnlockParams>(WalletUnlockParamsSchema);
-export const validateWalletLockParams = ajv.compile<WalletLockParams>(WalletLockParamsSchema);
-export const validateWalletTokenAddParams = ajv.compile<WalletTokenAddParams>(
+export const validateWalletUnlockParams = compileLazy<WalletUnlockParams>(WalletUnlockParamsSchema);
+export const validateWalletLockParams = compileLazy<WalletLockParams>(WalletLockParamsSchema);
+export const validateWalletTokenAddParams = compileLazy<WalletTokenAddParams>(
   WalletTokenAddParamsSchema,
 );
-export const validateNodeWalletWeb3Params = ajv.compile<NodeWalletWeb3Params>(
+export const validateNodeWalletWeb3Params = compileLazy<NodeWalletWeb3Params>(
   NodeWalletWeb3ParamsSchema,
 );
 
