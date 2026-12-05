@@ -528,6 +528,46 @@ function createJitiAliasContentCacheKey(aliasMap: Record<string, string>) {
   );
 }
 
+// Same result as pathe's normalizeAliases pairwise scan (each key against every
+// other key, in key order, re-reading the rewritten target). A candidate can only
+// match at a separator boundary of the target, so probe those prefixes instead:
+// the pairwise scan cost ~300ms for the >1k plugin-sdk aliases.
+function rewriteAliasTargetsThroughAliasRoots(aliasMap: Record<string, string>): void {
+  const keys = Object.keys(aliasMap);
+  const keyOrder = new Map(keys.map((key, index) => [key, index]));
+  for (const aliasKey of keys) {
+    let lastCandidateIndex = -1;
+    for (;;) {
+      const target = aliasMap[aliasKey];
+      let nextCandidateIndex = -1;
+      for (let end = 0; end <= target.length; end += 1) {
+        if (!JITI_ALIAS_ROOT_SENTINELS.has(target[end])) {
+          continue;
+        }
+        const candidateKey = target.slice(0, end);
+        const candidateIndex = keyOrder.get(candidateKey);
+        if (
+          candidateIndex === undefined ||
+          candidateIndex <= lastCandidateIndex ||
+          candidateKey === aliasKey ||
+          aliasKey.startsWith(candidateKey)
+        ) {
+          continue;
+        }
+        if (nextCandidateIndex === -1 || candidateIndex < nextCandidateIndex) {
+          nextCandidateIndex = candidateIndex;
+        }
+      }
+      if (nextCandidateIndex === -1) {
+        break;
+      }
+      const candidateKey = keys[nextCandidateIndex];
+      aliasMap[aliasKey] = aliasMap[candidateKey] + target.slice(candidateKey.length);
+      lastCandidateIndex = nextCandidateIndex;
+    }
+  }
+}
+
 function normalizePluginLoaderAliasMapForJiti(
   aliasMap: Record<string, string>,
 ): Record<string, string> {
@@ -544,20 +584,7 @@ function normalizePluginLoaderAliasMapForJiti(
       ([left], [right]) => right.split("/").length - left.split("/").length,
     ),
   );
-  for (const aliasKey in normalizedAliasMap) {
-    for (const candidateKey in normalizedAliasMap) {
-      if (
-        candidateKey === aliasKey ||
-        aliasKey.startsWith(candidateKey) ||
-        !normalizedAliasMap[aliasKey]?.startsWith(candidateKey) ||
-        !JITI_ALIAS_ROOT_SENTINELS.has(normalizedAliasMap[aliasKey]?.[candidateKey.length])
-      ) {
-        continue;
-      }
-      normalizedAliasMap[aliasKey] =
-        normalizedAliasMap[candidateKey] + normalizedAliasMap[aliasKey].slice(candidateKey.length);
-    }
-  }
+  rewriteAliasTargetsThroughAliasRoots(normalizedAliasMap);
   Object.defineProperty(normalizedAliasMap, JITI_NORMALIZED_ALIAS_SYMBOL, {
     value: true,
     enumerable: false,

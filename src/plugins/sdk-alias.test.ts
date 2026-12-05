@@ -1345,4 +1345,54 @@ describe("buildPluginLoaderJitiOptions", () => {
   it("does not attach an empty alias map", () => {
     expect(buildPluginLoaderJitiOptions({})).not.toHaveProperty("alias");
   });
+
+  it("matches pathe's pairwise alias normalization", () => {
+    // Reference: pathe@2 normalizeAliases (sort by depth, then pairwise rewrite in key order).
+    const referenceNormalize = (input: Record<string, string>) => {
+      const aliases = Object.fromEntries(
+        Object.entries(input).toSorted(
+          ([left], [right]) => right.split("/").length - left.split("/").length,
+        ),
+      );
+      for (const key in aliases) {
+        for (const alias in aliases) {
+          if (alias === key || key.startsWith(alias)) {
+            continue;
+          }
+          if (
+            aliases[key]?.startsWith(alias) &&
+            ["/", "\\", undefined].includes(aliases[key][alias.length])
+          ) {
+            aliases[key] = aliases[alias] + aliases[key].slice(alias.length);
+          }
+        }
+      }
+      return aliases;
+    };
+    let seed = 7;
+    const next = (limit: number) => {
+      seed = (seed * 1103515245 + 12345) % 2147483648;
+      return seed % limit;
+    };
+    const segments = ["a", "b", "ab", "sdk", "core"];
+    const randomPath = () =>
+      Array.from({ length: 1 + next(3) }, () => segments[next(segments.length)]).join(
+        next(5) === 0 ? "\\" : "/",
+      );
+    for (let round = 0; round < 300; round += 1) {
+      const input: Record<string, string> = {};
+      const size = 1 + next(8);
+      for (let i = 0; i < size; i += 1) {
+        const key = randomPath();
+        const keys = Object.keys(input);
+        input[key] =
+          keys.length > 0 && next(2) === 0
+            ? `${keys[next(keys.length)]}${next(2) === 0 ? "" : `/${randomPath()}`}`
+            : `/root/${randomPath()}`;
+      }
+      const actual = buildPluginLoaderJitiOptions({ ...input }).alias as Record<string, string>;
+      expect({ ...actual }, JSON.stringify(input)).toEqual(referenceNormalize(input));
+      expect(Object.keys(actual)).toEqual(Object.keys(referenceNormalize(input)));
+    }
+  });
 });

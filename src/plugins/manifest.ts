@@ -1,6 +1,5 @@
 import fs from "node:fs";
 import path from "node:path";
-import JSON5 from "json5";
 import type { ChannelConfigRuntimeSchema } from "../channels/plugins/types.config.js";
 import { COMPATIBLE_MANIFEST_KEYS } from "../compat/legacy-names.js";
 import { matchBoundaryFileOpenFailure, openBoundaryFileSync } from "../infra/boundary-file-read.js";
@@ -22,6 +21,7 @@ import type { JsonSchemaObject } from "../shared/json-schema.types.js";
 import { normalizeOptionalString } from "../shared/string-coerce.js";
 import { normalizeTrimmedStringList } from "../shared/string-normalization.js";
 import { isRecord } from "../utils.js";
+import { parseJsonWithJson5Fallback } from "../utils/parse-json-compat.js";
 import {
   normalizeManifestCommandAliases,
   type PluginManifestCommandAlias,
@@ -33,7 +33,7 @@ export const PLUGIN_MANIFEST_FILENAME = "genesis.plugin.json";
 export const PLUGIN_MANIFEST_FILENAMES = [PLUGIN_MANIFEST_FILENAME] as const;
 export const MAX_PLUGIN_MANIFEST_BYTES = 256 * 1024;
 
-// Discovery re-reads every manifest on each scoped provider load; JSON5 parsing
+// Discovery re-reads every manifest on each scoped provider load; parsing
 // dominates that sync work. Reuse the parse while the file identity is unchanged.
 const parsedManifestCache = new Map<
   string,
@@ -51,7 +51,7 @@ function parseManifestFd(manifestPath: string, fd: number): unknown {
   ) {
     return structuredClone(cached.raw);
   }
-  const raw: unknown = JSON5.parse(fs.readFileSync(fd, "utf-8"));
+  const raw: unknown = parseJsonWithJson5Fallback(fs.readFileSync(fd, "utf-8"));
   parsedManifestCache.set(manifestPath, {
     ino: stat.ino,
     size: stat.size,
