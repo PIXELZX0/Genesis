@@ -49,63 +49,69 @@ describe("opencode-go provider plugin", () => {
 
     const models = new Map(getModels("opencode-go").map((model) => [model.id, model]));
     expect([...models.keys()]).toEqual([
+      "claude-haiku-5-5",
       "minimax-m3",
+      "qwen3.7-plus",
       "qwen3.8-flash",
-      "deepseek-v4-flash",
-      "deepseek-v4-flash-vision-exp",
+      "qwen3.8-max",
+      "qwen4-max",
+      "gemini-4-argon",
+      "beam-contributor",
       "deepseek-v4-pro",
       "deepseek-v4.1-flash",
-      "glm-5.1",
-      "glm-5.2",
       "glm-5.3",
       "glm-5.3-flash",
+      "glm-5.4",
       "hy3",
+      "hy4",
+      "hy4-flash",
       "hy4-preview",
-      "kimi-k2.6",
-      "kimi-k2.7-code",
+      "iceman-contributor-free",
       "kimi-k3",
-      "longcat-2.0",
-      "mimo-v2.5",
-      "mimo-v2.5-pro",
-      "minimax-m2.7",
-      "qwen3.6-plus",
-      "qwen3.7-max",
-      "qwen3.7-plus",
-      "qwen3.8-max",
+      "kimi-k3.1-pro",
+      "longcat-2.5",
+      "mimo-v2.6-flash",
+      "mimo-v2.6-pro",
+      "minimax-m3.1-flash",
+      "step-5",
       "gpt-5.6-luna",
-      "grok-4.6",
+      "gpt-6-luna",
+      "grok-4.7",
       "muse-spark-1.2-contributor",
       "muse-spark-1.3-contributor",
     ]);
 
-    expect(models.get("kimi-k2.6")).toMatchObject({
-      api: "openai-completions",
-      baseUrl: "https://opencode.ai/zen/go/v1",
-      input: ["text", "image"],
-      reasoning: true,
-      contextWindow: 262_144,
-      maxTokens: 65_536,
-    });
-    expect(models.get("minimax-m2.7")).toMatchObject({
-      api: "openai-completions",
-      baseUrl: "https://opencode.ai/zen/go/v1",
-      reasoning: true,
-      contextWindow: 204_800,
-      maxTokens: 131_072,
-    });
-    expect(models.get("mimo-v2.5-pro")).toMatchObject({
-      api: "openai-completions",
-      baseUrl: "https://opencode.ai/zen/go/v1",
-      input: ["text"],
-      reasoning: true,
-      contextWindow: 1_048_576,
-      maxTokens: 128_000,
-    });
-    expect(models.get("mimo-v2.5")).toMatchObject({
+    expect(models.get("claude-haiku-5-5")).toMatchObject({
+      api: "anthropic-messages",
+      baseUrl: "https://opencode.ai/inference/go/anthropic",
       input: ["text", "image"],
       reasoning: true,
       contextWindow: 1_000_000,
       maxTokens: 128_000,
+    });
+    expect(models.get("glm-5.4")).toMatchObject({
+      api: "openai-completions",
+      baseUrl: "https://opencode.ai/inference/go/openai/v1",
+      input: ["text", "image"],
+      reasoning: true,
+      contextWindow: 1_000_000,
+      maxTokens: 131_072,
+    });
+    expect(models.get("gpt-6-luna")).toMatchObject({
+      api: "openai-responses",
+      baseUrl: "https://opencode.ai/inference/go/openai/v1",
+      input: ["text", "image"],
+      reasoning: true,
+      contextWindow: 1_050_000,
+      maxTokens: 128_000,
+    });
+    expect(models.get("gemini-4-argon")).toMatchObject({
+      api: "google-generative-ai",
+      baseUrl: "https://opencode.ai/inference/go/google/v1beta",
+      input: ["text", "image"],
+      reasoning: true,
+      contextWindow: 1_048_576,
+      maxTokens: 65_536,
     });
   });
 
