@@ -98,7 +98,16 @@ beforeAll(async () => {
   process.env.GENESIS_GATEWAY_PORT = String(gatewayPort);
   process.env.GENESIS_GATEWAY_TOKEN = gatewayToken;
   server = await startGatewayServer(gatewayPort);
-});
+  // chat.history resolves a missing thinkingLevel through the gateway model catalog, which
+  // can take several seconds on its first (cold) load. Warm it here so the tool's default
+  // 10s gateway call timeout is not racing a cold catalog load on slow CI runners.
+  const { callGateway } = await import("./call.js");
+  await callGateway({
+    method: "chat.history",
+    params: { sessionKey: "main", limit: 1 },
+    timeoutMs: 60_000,
+  });
+}, 60_000);
 
 beforeEach(() => {
   testState.gatewayAuth = { mode: "token", token: gatewayToken };

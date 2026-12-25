@@ -103,13 +103,15 @@ describe("OpenAI thinking contract", () => {
     // pi 0.86 aligned the Codex transport with OpenAI Responses: a reasoning model with no
     // requested effort now sends `effort: "none"` instead of omitting the field. Genesis still
     // deletes it for an explicit "off" think level (createOpenAIThinkingLevelWrapper).
+    // Since pi 1.8 the Codex transport routes that through its reasoningEffort branch, which
+    // also attaches the default reasoning summary (`summary: "auto"`).
     const payload = await captureProviderPayload({
       model: codexModel,
       streamFunction: streamSimpleOpenAICodexResponses,
       options: { transport: "sse" },
     });
 
-    expect(payload.reasoning).toEqual({ effort: "none" });
+    expect(payload.reasoning).toEqual({ effort: "none", summary: "auto" });
   });
 
   it("keeps OpenAI Responses reasoning explicitly disabled when pi-agent-core disables thinking", async () => {
